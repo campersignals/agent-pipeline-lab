@@ -8,6 +8,22 @@ describe('tasks API', () => {
     app = createApp();
   });
 
+  describe('GET /health', () => {
+    test('returns ok with a task count of zero on a fresh instance', async () => {
+      const res = await request(app).get('/health');
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ status: 'ok', taskCount: 0 });
+    });
+
+    test('reflects the current number of tasks', async () => {
+      await request(app).post('/tasks').send({ title: 'a' });
+      await request(app).post('/tasks').send({ title: 'b' });
+      await request(app).delete('/tasks/1');
+      const res = await request(app).get('/health');
+      expect(res.body.taskCount).toBe(1);
+    });
+  });
+
   describe('POST /tasks', () => {
     test('creates a task and returns 201 with id, status open and timestamp', async () => {
       const res = await request(app).post('/tasks').send({ title: 'Einkaufen' });
