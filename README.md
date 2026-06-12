@@ -53,7 +53,7 @@ npm run build      # Syntax-Check + Smoke-Test
  │  Stufe 2: Agent-Review (agent-review.yml)   │
  │  ┌─────────────────┐  ┌──────────────────┐  │
  │  │ security-review │  │ logic-review     │  │
- │  │ (Claude, Ph. 3) │  │ (Claude, Ph. 3)  │  │
+ │  │ (Claude)        │  │ (Claude)         │  │
  │  └─────────────────┘  └──────────────────┘  │
  └─────────┬───────────────────────────────────┘
            │  alle grün
@@ -75,13 +75,26 @@ src/app.js                          Express-App (Routen + Validierung)
 src/server.js                       Einstiegspunkt (Port-Binding)
 test/tasks.test.js                  Testsuite (Jest + Supertest)
 scripts/build-check.js              "Build": Syntax-Check + Smoke-Test
+scripts/agent-review.js             Stufe 2: Claude-Review (security/logic)
 CLAUDE.md                           Verbindliche Arbeitsregeln für den Agent
 .github/workflows/ci.yml            Stufe 1: lint / test / build / audit
-.github/workflows/agent-review.yml  Stufe 2: Platzhalter für Claude-Reviews
+.github/workflows/agent-review.yml  Stufe 2: Claude-Reviews jedes PRs
 ```
+
+## Agent-Reviews (Stufe 2)
+
+Jeder PR wird von Claude (`claude-opus-4-8`) zweimal reviewt: `security-review`
+(Injection, Eingabevalidierung, Secrets, Dependencies, AuthZ) und
+`logic-review` (Korrektheit vs. PR-Beschreibung, Edge Cases, fehlende Tests,
+CLAUDE.md-Regelverstöße). Das Ergebnis wird als PR-Kommentar gepostet; bei
+Findings mit Severity high/critical wird der Check rot und blockiert den Merge.
+
+Benötigt das Repo-Secret **`ANTHROPIC_API_KEY`** (Settings → Secrets and
+variables → Actions). Solange es fehlt, werden die Reviews mit Warnhinweis
+übersprungen und die Checks bleiben grün.
 
 ## Phasen
 
 - **Phase 1** ✅ Fundament: App, Tests, Arbeitsregeln
 - **Phase 2** ✅ Deterministische CI-Gates
-- **Phase 3** ⏳ Claude-Anbindung der Review-Jobs (security-review, logic-review)
+- **Phase 3** ✅ Claude-Anbindung der Review-Jobs (security-review, logic-review)
