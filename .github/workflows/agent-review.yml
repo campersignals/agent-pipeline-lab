@@ -1,0 +1,64 @@
+name: Agent Review
+
+# Stufe 2 der Pipeline: KI-gestützte Reviews jedes Pull Requests.
+# In Phase 2 nur als Struktur angelegt; die Claude-Anbindung folgt in Phase 3.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write # Phase 3: Review-Ergebnisse als PR-Kommentar posten
+
+jobs:
+  security-review:
+    name: security-review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Voller Verlauf, damit in Phase 3 der Diff gegen die Base-Branch
+          # gebildet werden kann.
+          fetch-depth: 0
+
+      # TODO (Phase 3): Claude-Anbindung für das Security-Review.
+      # Geplant:
+      #   - Diff des PRs gegen die Base-Branch extrahieren
+      #     (git diff origin/${{ github.base_ref }}...HEAD)
+      #   - Diff an Claude senden (z.B. via anthropics/claude-code-action
+      #     oder direktem API-Aufruf) mit Security-Fokus:
+      #     Injection, unsichere Eingabeverarbeitung, Secrets im Code,
+      #     unsichere Dependencies, AuthZ/AuthN-Probleme
+      #   - Ergebnis als PR-Kommentar posten
+      #   - Exit-Code != 0 bei Findings mit Severity high/critical,
+      #     damit der Required Check rot wird
+      #   - Benötigt Secret: ANTHROPIC_API_KEY
+      - name: Placeholder security review
+        run: |
+          echo "TODO(Phase 3): Claude security review noch nicht angebunden."
+          echo "Dieser Job ist absichtlich grün, damit die Pipeline-Struktur testbar ist."
+
+  logic-review:
+    name: logic-review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # TODO (Phase 3): Claude-Anbindung für das Logik-Review.
+      # Geplant:
+      #   - Diff des PRs gegen die Base-Branch extrahieren
+      #   - Diff + PR-Beschreibung an Claude senden mit Fokus auf:
+      #     Korrektheit (macht der Code, was der PR-Text behauptet?),
+      #     Edge Cases, Off-by-one, Fehlerbehandlung,
+      #     fehlende Tests für geändertes Verhalten,
+      #     Einhaltung der Regeln aus CLAUDE.md
+      #   - Ergebnis als PR-Kommentar posten
+      #   - Exit-Code != 0 bei blockierenden Findings
+      #   - Benötigt Secret: ANTHROPIC_API_KEY
+      - name: Placeholder logic review
+        run: |
+          echo "TODO(Phase 3): Claude logic review noch nicht angebunden."
+          echo "Dieser Job ist absichtlich grün, damit die Pipeline-Struktur testbar ist."
