@@ -1,7 +1,12 @@
 name: Agent Review
 
-# Stufe 2 der Pipeline: KI-gestützte Reviews jedes Pull Requests.
-# In Phase 2 nur als Struktur angelegt; die Claude-Anbindung folgt in Phase 3.
+# Stufe 2 der Pipeline: Claude reviewt jeden Pull Request zweimal —
+# einmal mit Security-Fokus, einmal mit Logik-Fokus (Phase 3).
+# Beide Jobs rufen scripts/agent-review.js auf, posten das Ergebnis als
+# PR-Kommentar und werden rot, wenn Claude blockierende Findings meldet.
+#
+# Benötigt das Repo-Secret ANTHROPIC_API_KEY. Solange es fehlt, werden die
+# Reviews mit Warnhinweis übersprungen (Check bleibt grün, wie in Phase 2).
 
 on:
   pull_request:
@@ -9,7 +14,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write # Phase 3: Review-Ergebnisse als PR-Kommentar posten
+  pull-requests: write # Review-Ergebnis als PR-Kommentar posten
 
 jobs:
   security-review:
@@ -18,26 +23,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Voller Verlauf, damit in Phase 3 der Diff gegen die Base-Branch
-          # gebildet werden kann.
+          # Voller Verlauf, damit der Diff gegen die Base-Branch gebildet werden kann.
           fetch-depth: 0
-
-      # TODO (Phase 3): Claude-Anbindung für das Security-Review.
-      # Geplant:
-      #   - Diff des PRs gegen die Base-Branch extrahieren
-      #     (git diff origin/${{ github.base_ref }}...HEAD)
-      #   - Diff an Claude senden (z.B. via anthropics/claude-code-action
-      #     oder direktem API-Aufruf) mit Security-Fokus:
-      #     Injection, unsichere Eingabeverarbeitung, Secrets im Code,
-      #     unsichere Dependencies, AuthZ/AuthN-Probleme
-      #   - Ergebnis als PR-Kommentar posten
-      #   - Exit-Code != 0 bei Findings mit Severity high/critical,
-      #     damit der Required Check rot wird
-      #   - Benötigt Secret: ANTHROPIC_API_KEY
-      - name: Placeholder security review
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Claude security review
+        run: node scripts/agent-review.js
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REVIEW_TYPE: security
+          BASE_REF: ${{ github.base_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+      - name: Post review comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "TODO(Phase 3): Claude security review noch nicht angebunden."
-          echo "Dieser Job ist absichtlich grün, damit die Pipeline-Struktur testbar ist."
+          if [ -f review-comment.md ]; then
+            gh pr comment "${{ github.event.pull_request.number }}" \
+              --repo "${{ github.repository }}" --body-file review-comment.md
+          fi
 
   logic-review:
     name: logic-review
@@ -46,19 +55,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      # TODO (Phase 3): Claude-Anbindung für das Logik-Review.
-      # Geplant:
-      #   - Diff des PRs gegen die Base-Branch extrahieren
-      #   - Diff + PR-Beschreibung an Claude senden mit Fokus auf:
-      #     Korrektheit (macht der Code, was der PR-Text behauptet?),
-      #     Edge Cases, Off-by-one, Fehlerbehandlung,
-      #     fehlende Tests für geändertes Verhalten,
-      #     Einhaltung der Regeln aus CLAUDE.md
-      #   - Ergebnis als PR-Kommentar posten
-      #   - Exit-Code != 0 bei blockierenden Findings
-      #   - Benötigt Secret: ANTHROPIC_API_KEY
-      - name: Placeholder logic review
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Claude logic review
+        run: node scripts/agent-review.js
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REVIEW_TYPE: logic
+          BASE_REF: ${{ github.base_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+      - name: Post review comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "TODO(Phase 3): Claude logic review noch nicht angebunden."
-          echo "Dieser Job ist absichtlich grün, damit die Pipeline-Struktur testbar ist."
+          if [ -f review-comment.md ]; then
+            gh pr comment "${{ github.event.pull_request.number }}" \
+              --repo "${{ github.repository }}" --body-file review-comment.md
+          fi
