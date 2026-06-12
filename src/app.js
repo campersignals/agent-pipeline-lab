@@ -34,6 +34,10 @@ function createApp() {
   const tasks = new Map();
   let nextId = 1;
 
+  app.get('/health', (req, res) => {
+    res.json({ status: 'ok', taskCount: tasks.size });
+  });
+
   app.get('/tasks', (req, res) => {
     let result = [...tasks.values()];
     const { status } = req.query;
